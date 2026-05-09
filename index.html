@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Калькулятор доставки — Киров</title>
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ================================================================
+       СБРОС И БАЗОВЫЕ СТИЛИ
+       ================================================================ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:          #f4f5f7;
+      --surface:     #ffffff;
+      --border:      #dde1e7;
+      --border-dark: #c2c8d0;
+      --text-primary:   #1a1f2e;
+      --text-secondary: #5a6478;
+      --text-muted:     #9099ab;
+      --accent:      #1a56db;
+      --accent-dark: #1547c0;
+      --accent-light: #eef2fd;
+      --danger:      #c0392b;
+      --success:     #1a7a4a;
+      --warning-bg:  #fef9ec;
+      --warning-border: #f0c14b;
+      --radius-sm:   4px;
+      --radius:      6px;
+      --radius-lg:   10px;
+      --shadow-sm:   0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+      --shadow:      0 2px 8px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.05);
+      --shadow-lg:   0 4px 16px rgba(0,0,0,0.10), 0 2px 6px rgba(0,0,0,0.06);
+    }
+
+    body {
+      font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text-primary);
+      min-height: 100vh;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ================================================================
+       ШАПКА
+       ================================================================ */
+    .app-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 32px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: var(--shadow-sm);
+    }
+    .app-header-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .app-header-logo {
+      width: 32px;
+      height: 32px;
+      background: var(--accent);
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .app-header-logo svg { width: 18px; height: 18px; fill: #fff; }
+    .app-header-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+    .app-header-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+    .app-header-badge {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 3px 10px;
+      letter-spacing: 0.02em;
+    }
+
+    /* ================================================================
+       ОСНОВНОЙ КОНТЕЙНЕР
+       ================================================================ */
+    .app-main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 28px 24px 48px;
+    }
+
+    /* ================================================================
+       СЕТКА: ФОРМА + РЕЗУЛЬТАТЫ
+       ================================================================ */
+    .layout-grid {
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 20px;
+      align-items: start;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 860px) {
+      .layout-grid { grid-template-columns: 1fr; }
+      .app-header { padding: 0 16px; }
+      .app-main { padding: 20px 16px 40px; }
+    }
+
+    /* ================================================================
+       КАРТОЧКА / ПАНЕЛЬ
+       ================================================================ */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .panel-header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .panel-header-icon {
+      width: 20px;
+      height: 20px;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+    .panel-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-secondary);
+    }
+    .panel-body { padding: 20px; }
+    .panel + .panel { margin-top: 16px; }
+
+    /* ================================================================
+       ПОЛЯ ФОРМЫ
+       ================================================================ */
+    .field { margin-bottom: 16px; }
+    .field:last-child { margin-bottom: 0; }
+
+    .field-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      letter-spacing: 0.03em;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+    .field-label-badge {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-light);
+      border-radius: 3px;
+      padding: 1px 5px;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    .form-control {
+      display: block;
+      width: 100%;
+      height: 38px;
+      padding: 0 12px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text-primary);
+      background: var(--surface);
+      border: 1px solid var(--border-dark);
+      border-radius: var(--radius);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+    .form-control:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(26, 86, 219, 0.12);
+    }
+    .form-control::placeholder { color: var(--text-muted); }
+    .form-control:read-only {
+      background: var(--accent-light);
+      border-color: rgba(26, 86, 219, 0.25);
+      color: var(--accent);
+      cursor: not-allowed;
+      font-weight: 600;
+    }
+
+    /* Select со стрелкой */
+    select.form-control {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%235a6478' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 32px;
+      cursor: pointer;
+    }
+    select.form-control option { background: #fff; color: var(--text-primary); }
+
+    /* ================================================================
+       АВТОКОМПЛИТ
+       ================================================================ */
+    .autocomplete-wrapper { position: relative; }
+    .autocomplete-list {
+      position: absolute;
+      top: calc(100% + 3px);
+      left: 0; right: 0;
+      background: var(--surface);
+      border: 1px solid var(--border-dark);
+      border-radius: var(--radius);
+      z-index: 9999;
+      max-height: 210px;
+      overflow-y: auto;
+      box-shadow: var(--shadow-lg);
+    }
+    .autocomplete-list:empty { display: none; }
+    .autocomplete-item {
+      padding: 9px 12px;
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--text-primary);
+      border-bottom: 1px solid var(--border);
+      transition: background 0.1s;
+      line-height: 1.4;
+    }
+    .autocomplete-item:last-child { border-bottom: none; }
+    .autocomplete-item:hover { background: var(--accent-light); color: var(--accent); }
+
+    /* Лоадер геокодинга */
+    .geo-loader {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .geo-loader.active { display: flex; }
+    .spinner {
+      width: 12px; height: 12px;
+      border: 2px solid var(--border-dark);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ================================================================
+       ЧЕКБОКСЫ
+       ================================================================ */
+    .checkbox-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 0;
+    }
+    .checkbox-row + .checkbox-row {
+      border-top: 1px solid var(--border);
+    }
+    .custom-checkbox {
+      width: 16px; height: 16px;
+      border: 1.5px solid var(--border-dark);
+      border-radius: 3px;
+      background: var(--surface);
+      flex-shrink: 0;
+      margin-top: 1px;
+      appearance: none;
+      -webkit-appearance: none;
+      cursor: pointer;
+      position: relative;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .custom-checkbox:checked {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .custom-checkbox:checked::after {
+      content: '';
+      position: absolute;
+      left: 3px; top: 1px;
+      width: 5px; height: 8px;
+      border: 1.5px solid #fff;
+      border-top: none;
+      border-left: none;
+      transform: rotate(45deg);
+    }
+    .custom-checkbox:focus { outline: none; box-shadow: 0 0 0 3px rgba(26,86,219,0.12); }
+    .checkbox-label-text {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-primary);
+      cursor: pointer;
+      line-height: 1.4;
+    }
+    .checkbox-label-text small {
+      display: block;
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    /* Вложенный блок под чекбоксом */
+    .nested-block {
+      margin: 6px 0 4px 26px;
+      padding: 10px 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      border-left: 3px solid var(--accent);
+    }
+    .nested-block.hidden { display: none; }
+
+    /* ================================================================
+       БЛОК РЕЗУЛЬТАТОВ
+       ================================================================ */
+    .result-rows { border-top: 1px solid var(--border); }
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 11px 20px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13.5px;
+    }
+    .result-row:last-child { border-bottom: none; }
+    .result-key { color: var(--text-secondary); font-weight: 400; }
+    .result-val { color: var(--text-primary); font-weight: 600; text-align: right; }
+    .result-val.accent { color: var(--accent); }
+    .result-val.danger  { color: var(--danger); }
+    .result-val.success { color: var(--success); }
+
+    /* Итоговая строка */
+    .result-row.total {
+      background: var(--accent-light);
+      padding: 13px 20px;
+    }
+    .result-row.total .result-key {
+      font-weight: 700;
+      color: var(--text-primary);
+      font-size: 14px;
+    }
+    .result-row.total .result-val {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    /* Строка общей суммы (груз + доставка) */
+    .result-row.grand-total {
+      background: var(--text-primary);
+      border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+      padding: 14px 20px;
+    }
+    .result-row.grand-total .result-key {
+      font-weight: 700;
+      color: rgba(255,255,255,0.75);
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .result-row.grand-total .result-val {
+      font-size: 20px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    /* Пустое состояние */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 40px 20px;
+      min-height: 180px;
+      color: var(--text-muted);
+    }
+    .empty-state-icon {
+      width: 40px; height: 40px;
+      margin-bottom: 12px;
+      opacity: 0.35;
+    }
+    .empty-state p { font-size: 13px; line-height: 1.6; }
+
+    /* Лоадер маршрута */
+    .route-loader {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 24px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    .route-loader.active { display: flex; }
+    .route-loader .spinner { width: 16px; height: 16px; }
+
+    /* Метка веса (авто) */
+    .auto-badge {
+      display: none;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-light);
+      border-radius: 3px;
+      padding: 1px 5px;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+    .auto-badge.visible { display: inline; }
+
+    /* ================================================================
+       КАРТА
+       ================================================================ */
+    .map-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .map-panel-header {
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .map-panel-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .map-panel-title svg { width: 14px; height: 14px; color: var(--accent); }
+    .map-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    #map {
+      height: 380px;
+      width: 100%;
+    }
+
+    /* ================================================================
+       РАЗДЕЛИТЕЛЬ СЕКЦИИ В ФОРМЕ
+       ================================================================ */
+    .form-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 16px 0;
+    }
+    .form-section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    /* ================================================================
+       СКРОЛЛБАР
+       ================================================================ */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border-dark); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #a0a8b8; }
+  </style>
+</head>
+<body>
+
+<!-- ================================================================
+     ШАПКА
+     ================================================================ -->
+<header class="app-header">
+  <div class="app-header-brand">
+    <div class="app-header-logo">
+      <!-- Иконка грузовика -->
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9l1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>
+      </svg>
+    </div>
+    <div>
+      <div class="app-header-title">Калькулятор доставки</div>
+      <div class="app-header-sub">Сыпучие материалы — г. Киров</div>
+    </div>
+  </div>
+  <div class="app-header-badge">База: 58.600618, 49.639762</div>
+</header>
+
+<!-- ================================================================
+     ОСНОВНАЯ ОБЛАСТЬ
+     ================================================================ -->
+<main class="app-main">
+  <div class="layout-grid">
+
+    <!-- ============================================================
+         ФОРМА
+         ============================================================ -->
+    <div>
+      <div class="panel">
+        <div class="panel-header">
+          <svg class="panel-header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/>
+            <path d="M9 12h6M9 16h4"/>
+          </svg>
+          <span class="panel-title">Параметры груза</span>
+        </div>
+        <div class="panel-body">
+
+          <!-- Поле 1: Что перевозим -->
+          <div class="field">
+            <label class="field-label" for="cargoType">Что перевозим</label>
+            <select id="cargoType" class="form-control">
+              <option value="sand">Песок</option>
+              <option value="gravel_crushed">Щебень</option>
+              <option value="gravel">Гравий</option>
+              <option value="soil">Грунт</option>
+            </select>
+          </div>
+
+          <!-- Поле 2: Объём -->
+          <div class="field">
+            <label class="field-label" for="volume">Объём груза, м³</label>
+            <input type="number" id="volume" class="form-control" placeholder="Введите объём..." min="0" step="0.1" />
+          </div>
+
+          <!-- Поле 3: Вес -->
+          <div class="field">
+            <label class="field-label" for="weight">
+              Вес груза, тонн
+              <span id="weightHint" class="auto-badge">авто</span>
+            </label>
+            <input type="number" id="weight" class="form-control" placeholder="Введите вес или заполните объём..." min="0" step="0.1" />
+          </div>
+
+          <div class="form-divider"></div>
+          <div class="form-section-label">Маршрут</div>
+
+          <!-- Поле 4: Место разгрузки -->
+          <div class="field">
+            <label class="field-label" for="destination">Место разгрузки</label>
+            <div class="autocomplete-wrapper">
+              <input type="text" id="destination" class="form-control" placeholder="Начните вводить адрес..." autocomplete="off" />
+              <div id="autocompleteList" class="autocomplete-list"></div>
+            </div>
+            <div id="geocodeLoader" class="geo-loader">
+              <span class="spinner"></span>
+              Поиск адресов...
+            </div>
+          </div>
+
+          <!-- Поле 5: Через Новый мост -->
+          <div class="form-divider"></div>
+          <div class="form-section-label">Промежуточные точки</div>
+
+          <div>
+            <label class="checkbox-row" style="padding-top:0;">
+              <input type="checkbox" id="viaNewBridge" class="custom-checkbox" />
+              <span class="checkbox-label-text">
+                Через Новый мост
+                <small>Промежуточная точка маршрута</small>
+              </span>
+            </label>
+
+            <!-- Дочерний чекбокс: Коминтерн -->
+            <div id="kominternBlock" class="nested-block hidden">
+              <label class="checkbox-row" style="padding:0; border:none;">
+                <input type="checkbox" id="viaKomintern" class="custom-checkbox" />
+                <span class="checkbox-label-text">
+                  Через Коминтерн
+                  <small>Дополнительная промежуточная точка</small>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Поле 6: Рассчитать стоимость груза -->
+          <div class="form-divider"></div>
+          <div>
+            <label class="checkbox-row" style="padding-bottom:0;">
+              <input type="checkbox" id="calcCargoPrice" class="custom-checkbox" />
+              <span class="checkbox-label-text">
+                Рассчитать стоимость груза
+                <small>Учитывает тип и объём материала</small>
+              </span>
+            </label>
+
+            <!-- Вид щебня -->
+            <div id="gravelTypeBlock" class="nested-block hidden" style="margin-top:10px; margin-left:26px;">
+              <label class="field-label" style="margin-bottom:6px;">Вид щебня</label>
+              <select id="gravelType" class="form-control">
+                <option value="limestone">Известняковый</option>
+                <option value="slag">Шлаковый</option>
+                <option value="granite">Гранитный</option>
+              </select>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+    <!-- /ФОРМА -->
+
+    <!-- ============================================================
+         РЕЗУЛЬТАТЫ
+         ============================================================ -->
+    <div id="resultsColumn">
+
+      <!-- Пустое состояние -->
+      <div id="emptyState" class="panel">
+        <div class="empty-state">
+          <svg class="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 3"/>
+          </svg>
+          <p>Укажите место разгрузки и вес груза,<br>чтобы увидеть расчёт стоимости</p>
+        </div>
+      </div>
+
+      <!-- Лоадер маршрута -->
+      <div id="routeLoader" class="panel route-loader">
+        <span class="spinner"></span>
+        Выполняется расчёт маршрута...
+      </div>
+
+      <!-- Блок результатов -->
+      <div id="resultsBlock" style="display:none;">
+
+        <!-- Расстояние и тариф -->
+        <div class="panel">
+          <div class="panel-header">
+            <svg class="panel-header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12h18M3 6h18M3 18h12"/>
+            </svg>
+            <span class="panel-title">Расстояние и тариф</span>
+          </div>
+          <div class="result-rows">
+            <div class="result-row">
+              <span class="result-key">Расстояние маршрута</span>
+              <span class="result-val accent" id="resDistance">—</span>
+            </div>
+            <div class="result-row">
+              <span class="result-key">Тип транспорта</span>
+              <span class="result-val" id="resVehicle">—</span>
+            </div>
+            <div id="overBaseRow" class="result-row" style="display:none;">
+              <span class="result-key">Превышение базового расстояния</span>
+              <span class="result-val danger" id="resOverBase">—</span>
+            </div>
+            <div class="result-row">
+              <span class="result-key">Базовый тариф</span>
+              <span class="result-val" id="resTariff">—</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Стоимость перевозки -->
+        <div class="panel" style="margin-top:16px;">
+          <div class="panel-header">
+            <svg class="panel-header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>
+            </svg>
+            <span class="panel-title">Стоимость перевозки</span>
+          </div>
+          <div class="result-rows">
+            <div class="result-row total">
+              <span class="result-key">Итого за доставку</span>
+              <span class="result-val" id="resDeliveryCost">—</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Стоимость груза (скрыта до чекбокса) -->
+        <div id="cargoPriceBlock" class="panel" style="display:none; margin-top:16px;">
+          <div class="panel-header">
+            <svg class="panel-header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/>
+            </svg>
+            <span class="panel-title">Стоимость груза</span>
+          </div>
+          <div class="result-rows">
+            <div class="result-row">
+              <span class="result-key">Стоимость материала</span>
+              <span class="result-val success" id="resCargoCost">—</span>
+            </div>
+            <div class="result-row grand-total">
+              <span class="result-key">Общая стоимость</span>
+              <span class="result-val" id="resTotalCost">—</span>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /resultsBlock -->
+    </div>
+    <!-- /РЕЗУЛЬТАТЫ -->
+
+  </div><!-- /layout-grid -->
+
+  <!-- ============================================================
+       КАРТА
+       ============================================================ -->
+  <div class="map-panel">
+    <div class="map-panel-header">
+      <span class="map-panel-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/>
+        </svg>
+        Карта маршрута
+      </span>
+      <span class="map-meta">г. Киров — точка отправления</span>
+    </div>
+    <div id="map"></div>
+  </div>
+
+</main><!-- /app-main -->
+
+
+<!-- ================================================================
+     JAVASCRIPT
+     ================================================================ -->
+<script>
+'use strict';
+
+/* ================================================================
+   КОНСТАНТЫ
+   ================================================================ */
+const API_KEY       = '815dcb17-ae9f-4045-8cd7-ffc715e44b23';
+const GEOCODE_URL   = 'https://graphhopper.com/api/1/geocode';
+const ROUTE_URL     = 'https://graphhopper.com/api/1/route';
+
+// Координаты базы: [lat, lng]
+const BASE_COORD    = [58.600618, 49.639762];
+
+// Промежуточная точка: Новый мост [lat, lng]
+const NEW_BRIDGE    = [58.671312, 49.649983];
+
+// Промежуточная точка: Коминтерн [lat, lng]
+const KOMINTERN     = [58.656871, 49.692628];
+
+// Базовое расстояние (км)
+const BASE_DISTANCE = 5.5;
+
+// Тарифы для каждой грузоподъёмности
+const TARIFF = {
+  light: { base: 5500, perKm: 110, maxTon: 16 },  // до 16 т включительно
+  heavy: { base: 7500, perKm: 150 }                 // свыше 16 т
+};
+
+// Плотности материалов (т/м³)
+const DENSITY = {
+  sand:           1.6,
+  gravel_crushed: 1.6,
+  gravel:         1.6,
+  soil:           1.7
+};
+
+// Стоимость материалов
+const CARGO_PRICE = {
+  sand:           { unit: 'weight', price: 350 },
+  gravel_crushed: null,   // зависит от вида щебня
+  gravel:         { unit: 'weight', price: 1250 },
+  soil:           { unit: 'volume', price: 1000 }
+};
+const GRAVEL_PRICE = {
+  limestone: 2000,
+  slag:      2000,
+  granite:   3200
+};
+
+
+/* ================================================================
+   СОСТОЯНИЕ ПРИЛОЖЕНИЯ
+   ================================================================ */
+let state = {
+  destCoords:    null,   // [lat, lng] места разгрузки
+  routeDistance: null    // расстояние в км
+};
+
+
+/* ================================================================
+   LEAFLET: ИНИЦИАЛИЗАЦИЯ КАРТЫ
+   ================================================================ */
+const map = L.map('map').setView(BASE_COORD, 11);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '© <a href="https://openstreetmap.org">OpenStreetMap</a>',
+  maxZoom: 19
+}).addTo(map);
+
+// Слои маршрута и маркеров
+let routeLayer   = null;
+let markersLayer = L.layerGroup().addTo(map);
+
+/* Кастомный SVG-маркер вместо эмодзи — для строгого вида */
+function makePinIcon(color = '#1a56db', label = '') {
+  const svg = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="28" height="36" viewBox="0 0 28 36">
+      <path d="M14 0C6.27 0 0 6.27 0 14c0 9.33 14 22 14 22S28 23.33 28 14C28 6.27 21.73 0 14 0z" fill="${color}"/>
+      <circle cx="14" cy="14" r="6" fill="white" opacity="0.95"/>
+    </svg>`;
+  return L.divIcon({
+    className: '',
+    html: `<div style="filter:drop-shadow(0 2px 6px rgba(0,0,0,0.25))">${svg}</div>`,
+    iconSize: [28, 36],
+    iconAnchor: [14, 36],
+    popupAnchor: [0, -38]
+  });
+}
+
+// Постоянный маркер базы
+L.marker(BASE_COORD, { icon: makePinIcon('#1a56db') })
+  .bindPopup('<b>База отправления</b><br>г. Киров')
+  .addTo(map);
+
+
+/* ================================================================
+   DOM-ЭЛЕМЕНТЫ
+   ================================================================ */
+const cargoTypeEl      = document.getElementById('cargoType');
+const volumeEl         = document.getElementById('volume');
+const weightEl         = document.getElementById('weight');
+const weightHintEl     = document.getElementById('weightHint');
+const destinationEl    = document.getElementById('destination');
+const autocompleteList = document.getElementById('autocompleteList');
+const geocodeLoader    = document.getElementById('geocodeLoader');
+
+const viaNewBridgeCb   = document.getElementById('viaNewBridge');
+const kominternBlock   = document.getElementById('kominternBlock');
+const viaKominternCb   = document.getElementById('viaKomintern');
+
+const calcCargoPriceCb = document.getElementById('calcCargoPrice');
+const gravelTypeBlock  = document.getElementById('gravelTypeBlock');
+const gravelTypeEl     = document.getElementById('gravelType');
+
+const emptyStateEl     = document.getElementById('emptyState');
+const resultsBlock     = document.getElementById('resultsBlock');
+const routeLoader      = document.getElementById('routeLoader');
+
+const resDistance      = document.getElementById('resDistance');
+const resVehicle       = document.getElementById('resVehicle');
+const overBaseRow      = document.getElementById('overBaseRow');
+const resOverBase      = document.getElementById('resOverBase');
+const resTariff        = document.getElementById('resTariff');
+const resDeliveryCost  = document.getElementById('resDeliveryCost');
+const cargoPriceBlock  = document.getElementById('cargoPriceBlock');
+const resCargoCost     = document.getElementById('resCargoCost');
+const resTotalCost     = document.getElementById('resTotalCost');
+
+
+/* ================================================================
+   УТИЛИТЫ
+   ================================================================ */
+
+/** debounce — предотвращает спам запросов при вводе */
+function debounce(fn, delay) {
+  let timer;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), delay);
+  };
+}
+
+/** Форматирование числа до 2 знаков без лишних нулей */
+function fmt(n) {
+  return parseFloat(n.toFixed(2)).toString();
+}
+
+/** Форматирование суммы в рублях */
+function fmtRub(n) {
+  return Math.round(n).toLocaleString('ru-RU') + ' ₽';
+}
+
+
+/* ================================================================
+   РАСЧЁТ ВЕСА ПО ОБЪЁМУ
+   ================================================================ */
+function recalcWeight() {
+  const vol   = parseFloat(volumeEl.value);
+  const cargo = cargoTypeEl.value;
+
+  if (!isNaN(vol) && vol > 0) {
+    // Автоматический расчёт: вес = объём × плотность
+    const density = DENSITY[cargo] || 1.6;
+    weightEl.value    = +(vol * density).toFixed(2);
+    weightEl.readOnly = true;
+    weightHintEl.classList.add('visible');
+  } else {
+    // Ручной ввод
+    weightEl.readOnly = false;
+    weightHintEl.classList.remove('visible');
+  }
+
+  recalcResults();
+}
+
+
+/* ================================================================
+   УПРАВЛЕНИЕ ВИДИМОСТЬЮ «ВИД ЩЕБНЯ»
+   ================================================================ */
+function updateGravelVisibility() {
+  const isGravel  = cargoTypeEl.value === 'gravel_crushed';
+  const calcCargo = calcCargoPriceCb.checked;
+  gravelTypeBlock.classList.toggle('hidden', !(isGravel && calcCargo));
+}
+
+
+/* ================================================================
+   GEOCODING — автокомплит адреса
+   ================================================================ */
+async function geocodeAddress(query) {
+  if (query.length < 3) { clearAutocomplete(); return; }
+
+  geocodeLoader.classList.add('active');
+
+  try {
+    const params = new URLSearchParams({ q: query, limit: 7, locale: 'ru', key: API_KEY });
+    const resp   = await fetch(`${GEOCODE_URL}?${params}`);
+    if (!resp.ok) throw new Error('Geocode error');
+    const data = await resp.json();
+    renderAutocomplete(data.hits || []);
+  } catch (e) {
+    console.error('Geocoding error:', e);
+    clearAutocomplete();
+  } finally {
+    geocodeLoader.classList.remove('active');
+  }
+}
+
+/** Рендер выпадающего списка автокомплита */
+function renderAutocomplete(hits) {
+  autocompleteList.innerHTML = '';
+  if (!hits.length) return;
+
+  hits.forEach(hit => {
+    const parts = [hit.name, hit.city, hit.state, hit.country].filter(Boolean);
+    const label = parts.join(', ');
+
+    const item = document.createElement('div');
+    item.className   = 'autocomplete-item';
+    item.textContent = label;
+
+    item.addEventListener('click', () => {
+      destinationEl.value = label;
+      state_setDest([hit.point.lat, hit.point.lng]);
+      clearAutocomplete();
+    });
+
+    autocompleteList.appendChild(item);
+  });
+}
+
+/** Очистить список автокомплита */
+function clearAutocomplete() {
+  autocompleteList.innerHTML = '';
+}
+
+/** Сохранить координаты назначения и запустить маршрут */
+function state_setDest(coords) {
+  state.destCoords = coords;
+  buildRoute();
+}
+
+// Debounce 400мс для геокодинга
+const debouncedGeocode = debounce(geocodeAddress, 400);
+
+destinationEl.addEventListener('input', () => {
+  state.destCoords    = null;
+  state.routeDistance = null;
+  recalcResults();
+  debouncedGeocode(destinationEl.value.trim());
+});
+
+// Скрываем список при клике вне поля
+document.addEventListener('click', e => {
+  if (!e.target.closest('.autocomplete-wrapper')) clearAutocomplete();
+});
+
+
+/* ================================================================
+   ПОСТРОЕНИЕ МАРШРУТА — GraphHopper Routing API
+   ================================================================ */
+async function buildRoute() {
+  if (!state.destCoords) return;
+
+  // Собираем точки маршрута
+  const points = [BASE_COORD];
+  if (viaNewBridgeCb.checked) {
+    points.push(NEW_BRIDGE);
+    if (viaKominternCb.checked) points.push(KOMINTERN);
+  }
+  points.push(state.destCoords);
+
+  // Показываем лоадер
+  routeLoader.classList.add('active');
+  resultsBlock.style.display = 'none';
+  emptyStateEl.style.display = 'none';
+
+  try {
+    const params = new URLSearchParams({ profile: 'car', locale: 'ru', key: API_KEY });
+    points.forEach(p => params.append('point', `${p[0]},${p[1]}`));
+
+    const resp = await fetch(`${ROUTE_URL}?${params}`);
+    if (!resp.ok) {
+      const errData = await resp.json().catch(() => ({}));
+      throw new Error(errData.message || `HTTP ${resp.status}`);
+    }
+    const data = await resp.json();
+    const path = data.paths && data.paths[0];
+    if (!path) throw new Error('Маршрут не найден');
+
+    // Расстояние в км
+    state.routeDistance = path.distance / 1000;
+
+    // Рисуем маршрут на карте
+    drawRoute(path.points, points);
+
+    // Пересчитываем блок результатов
+    recalcResults();
+
+  } catch (err) {
+    console.error('Route error:', err);
+    alert('Не удалось построить маршрут: ' + err.message);
+    state.routeDistance = null;
+    recalcResults();
+  } finally {
+    routeLoader.classList.remove('active');
+  }
+}
+
+
+/* ================================================================
+   ОТРИСОВКА МАРШРУТА НА КАРТЕ
+   ================================================================ */
+
+/**
+ * Декодирование Google Encoded Polyline (используется GraphHopper)
+ */
+function decodePolyline(encoded) {
+  const coords = [];
+  let index = 0, lat = 0, lng = 0;
+  while (index < encoded.length) {
+    let b, shift = 0, result = 0;
+    do { b = encoded.charCodeAt(index++) - 63; result |= (b & 0x1f) << shift; shift += 5; } while (b >= 0x20);
+    lat += (result & 1) ? ~(result >> 1) : result >> 1;
+    shift = 0; result = 0;
+    do { b = encoded.charCodeAt(index++) - 63; result |= (b & 0x1f) << shift; shift += 5; } while (b >= 0x20);
+    lng += (result & 1) ? ~(result >> 1) : result >> 1;
+    coords.push([lat / 1e5, lng / 1e5]);
+  }
+  return coords;
+}
+
+function drawRoute(pointsEncoded, waypointCoords) {
+  // Удаляем старый маршрут
+  if (routeLayer) { map.removeLayer(routeLayer); routeLayer = null; }
+  markersLayer.clearLayers();
+
+  // Декодируем полилайн
+  let latlngs;
+  if (typeof pointsEncoded === 'string') {
+    latlngs = decodePolyline(pointsEncoded);
+  } else if (pointsEncoded && pointsEncoded.type === 'LineString') {
+    latlngs = pointsEncoded.coordinates.map(c => [c[1], c[0]]);
+  } else {
+    latlngs = [];
+  }
+
+  // Рисуем линию маршрута
+  routeLayer = L.polyline(latlngs, {
+    color: '#1a56db',
+    weight: 4,
+    opacity: 0.8,
+    lineJoin: 'round',
+    lineCap: 'round'
+  }).addTo(map);
+
+  // Подгоняем вид карты
+  if (latlngs.length) map.fitBounds(routeLayer.getBounds(), { padding: [48, 48] });
+
+  // Расставляем маркеры
+  waypointCoords.forEach((coord, i) => {
+    let color, popupText;
+    if (i === 0) {
+      color = '#1a56db'; popupText = '<b>База отправления</b><br>г. Киров';
+    } else if (i === waypointCoords.length - 1) {
+      color = '#c0392b'; popupText = '<b>Место разгрузки</b><br>' + destinationEl.value;
+    } else {
+      const isBridge    = coord[0] === NEW_BRIDGE[0] && coord[1] === NEW_BRIDGE[1];
+      const isKomintern = coord[0] === KOMINTERN[0]  && coord[1] === KOMINTERN[1];
+      color = '#e67e22';
+      popupText = isBridge ? '<b>Новый мост</b>' : isKomintern ? '<b>Коминтерн</b>' : '<b>Промежуточная точка</b>';
+    }
+
+    L.marker(coord, { icon: makePinIcon(color) })
+      .bindPopup(popupText)
+      .addTo(markersLayer);
+  });
+}
+
+
+/* ================================================================
+   ПЕРЕСЧЁТ ИТОГОВ
+   ================================================================ */
+function recalcResults() {
+  const weight = parseFloat(weightEl.value);
+  const volume = parseFloat(volumeEl.value);
+  const dist   = state.routeDistance;
+
+  // Нет адреса или расстояния — пустое состояние
+  if (!state.destCoords || dist === null) {
+    emptyStateEl.style.display = '';
+    resultsBlock.style.display = 'none';
+    return;
+  }
+
+  emptyStateEl.style.display = 'none';
+  resultsBlock.style.display = '';
+
+  /* --- Расстояние --- */
+  resDistance.textContent = `${fmt(dist)} км`;
+
+  /* --- Тип транспорта и тариф --- */
+  let tariff;
+  if (!isNaN(weight) && weight > 0) {
+    if (weight <= TARIFF.light.maxTon) {
+      tariff = TARIFF.light;
+      resVehicle.textContent = 'Камаз (до 16 т)';
+    } else {
+      tariff = TARIFF.heavy;
+      resVehicle.textContent = 'Шахман (от 16.1 т)';
+    }
+  } else {
+    tariff = TARIFF.light;
+    resVehicle.textContent = 'Укажите вес для точного расчёта';
+  }
+
+  /* --- Превышение базового расстояния --- */
+  if (dist > BASE_DISTANCE) {
+    const over = +(dist - BASE_DISTANCE).toFixed(2);
+    resOverBase.textContent     = `Базовое расстояние ${BASE_DISTANCE} км превышено на ${fmt(over)} км`;
+    overBaseRow.style.display   = '';
+  } else {
+    overBaseRow.style.display   = 'none';
+  }
+
+  /* --- Тариф --- */
+  resTariff.textContent =
+    `${tariff.base.toLocaleString('ru-RU')} ₽ базово + ${tariff.perKm} ₽/км свыше ${BASE_DISTANCE} км`;
+
+  /* --- Стоимость доставки --- */
+  let deliveryCost = tariff.base;
+  if (dist > BASE_DISTANCE) deliveryCost += (dist - BASE_DISTANCE) * tariff.perKm;
+  deliveryCost = Math.round(deliveryCost);
+  resDeliveryCost.textContent = fmtRub(deliveryCost);
+
+  /* --- Стоимость груза --- */
+  if (calcCargoPriceCb.checked) {
+    cargoPriceBlock.style.display = '';
+    const cargo = cargoTypeEl.value;
+    let cargoCost = 0;
+
+    if (cargo === 'gravel_crushed') {
+      const pricePerTon = GRAVEL_PRICE[gravelTypeEl.value] || 2000;
+      cargoCost = (!isNaN(weight) && weight > 0) ? weight * pricePerTon : 0;
+    } else if (cargo === 'soil') {
+      cargoCost = (!isNaN(volume) && volume > 0) ? volume * CARGO_PRICE.soil.price : 0;
+    } else {
+      const info = CARGO_PRICE[cargo];
+      cargoCost = (!isNaN(weight) && weight > 0) ? weight * info.price : 0;
+    }
+
+    cargoCost = Math.round(cargoCost);
+    resCargoCost.textContent = fmtRub(cargoCost);
+    resTotalCost.textContent  = fmtRub(deliveryCost + cargoCost);
+  } else {
+    cargoPriceBlock.style.display = 'none';
+  }
+}
+
+
+/* ================================================================
+   СЛУШАТЕЛИ СОБЫТИЙ
+   ================================================================ */
+
+// Тип груза — пересчёт веса и щебня
+cargoTypeEl.addEventListener('change', () => {
+  recalcWeight();
+  updateGravelVisibility();
+  recalcResults();
+});
+
+// Объём — автоматический пересчёт веса
+volumeEl.addEventListener('input', recalcWeight);
+
+// Вес — ручной ввод
+weightEl.addEventListener('input', recalcResults);
+
+// Чекбокс «Новый мост»
+viaNewBridgeCb.addEventListener('change', () => {
+  kominternBlock.classList.toggle('hidden', !viaNewBridgeCb.checked);
+  if (!viaNewBridgeCb.checked) viaKominternCb.checked = false;
+  if (state.destCoords) buildRoute();
+});
+
+// Чекбокс «Коминтерн»
+viaKominternCb.addEventListener('change', () => {
+  if (state.destCoords) buildRoute();
+});
+
+// Чекбокс «Рассчитать стоимость груза»
+calcCargoPriceCb.addEventListener('change', () => {
+  updateGravelVisibility();
+  recalcResults();
+});
+
+// Вид щебня
+gravelTypeEl.addEventListener('change', recalcResults);
+
+</script>
+</body>
+</html>
